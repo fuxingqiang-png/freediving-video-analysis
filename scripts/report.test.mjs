@@ -120,3 +120,71 @@ test('PDF export in English and Chinese', {skip: !process.env.TEST_PDF}, () => {
     assert.equal(pdf.match(/\/Type\s*\/Page\b/g).length, 2);
   }
 });
+
+
+const bifin25 = {equipment:'bifins', classification:{extraDolphin:false}, pool:25,
+  distance:25, start:0, end:25, walls:{1:25}, finalAtWall:true, scissorMode:'downkicks'};
+
+function downkickInput(downkicks, dolphin=0) {
+  return {...bifin25, actions:{1:{downkicks,dolphin}}};
+}
+
+test('Odd and even bursts have identical FEI for the same completed downkicks', () => {
+  for (const lang of ['en','zh']) {
+    const odd = render(downkickInput([5,5,5,5]), lang);
+    const even = render(downkickInput([4,4,4,4,4]), lang);
+    const total = render(downkickInput(20), lang);
+    assert.equal(numbers(odd), numbers(even));
+    assert.equal(numbers(odd), numbers(total));
+    assert.match(odd, /<td>20<\/td><td>10<\/td><td>0<\/td><td>10<\/td><td>2\.500<\/td>/);
+    assert.match(odd, lang === 'en' ? /Downkicks.*Equivalent cycles/s : /小踢次数.*折算组数/s);
+    const half = render(downkickInput([5,5,5]), lang);
+    assert.match(half, /<td>15<\/td><td>7\.5<\/td><td>0<\/td><td>7\.5<\/td><td>3\.333<\/td>/);
+    const lone = render(downkickInput(1), lang);
+    assert.match(lone, /<td>1<\/td><td>0\.5<\/td><td>0<\/td><td>0\.5<\/td><td>50\.000<\/td>/);
+  }
+});
+test('Cycle mode preserves previously supplied counts and labels', () => {
+  const legacy = {...bifin25, scissorMode:undefined, actions:{1:{scissor:8,dolphin:0}}};
+  const html=render(legacy);
+  assert.match(html, /Scissor cycles/);
+  assert.doesNotMatch(html, /<th>Downkicks<\/th>/);
+  assert.match(html, /<td>8<\/td><td>0<\/td><td>8<\/td><td>3\.125<\/td>/);
+  assert.equal(numbers(html), numbers(render({...legacy,scissorMode:'cycles'})));
+});
+test('Bifin DYN keeps completed dolphin cycles separate', () => {
+  const html = render({...downkickInput(15,1), classification:{extraDolphin:true}});
+  assert.match(html, /DYN<\/span>/);
+  assert.match(html, /<td>15<\/td><td>7\.5<\/td><td>1<\/td><td>8\.5<\/td><td>2\.941<\/td>/);
+});
+test('Zero glides, missing counts and estimated combined counts retain their semantics', () => {
+  const zero = render({...downkickInput(0), glideOnly:[1]});
+  assert.match(zero, /Index count 1/);
+  assert.match(zero, /<td>0<\/td><td>25\.000<\/td>/);
+  const missing = render({...bifin25,actions:{}});
+  assert.match(missing, /Actions —/);
+  const grouped = render({...bifin25,distance:50,end:50,walls:{2:50},actions:{},
+    actionGroups:[{from:1,to:2,counts:{downkicks:[5,5,5],dolphin:1}}]});
+  assert.match(grouped, /<td>7\.5\*<\/td><td>3\.75\*<\/td><td>0\.5\*<\/td><td>4\.25\*<\/td>/);
+  assert.match(grouped, /<td>15\*<\/td><td>7\.5\*<\/td><td>1\*<\/td><td>8\.5\*<\/td><td>5\.882\*<\/td>/);
+});
+test('Downkick input rejects fractional, negative, empty and ambiguous counts', () => {
+  for (const n of [-1,1.5,[],[5,-1],[5,2.5], '5',null])
+    assert.throws(()=>render(downkickInput(n)), /Expected a downkick/);
+  assert.throws(()=>render({...bifin25,actions:{1:{downkicks:5,scissor:2,dolphin:0}}}), /Use downkicks/);
+  assert.throws(()=>render({...downkickInput(5),scissorMode:'cycles'}), /Use downkicks/);
+  assert.throws(()=>render({...dnf,scissorMode:'downkicks'}), /Invalid scissorMode/);
+});
+test('Contributor’s de-identified 200 m example: all eight estimated laps', () => {
+  const data = {"equipment":"bifins","classification":{"extraDolphin":false,"turnUncertain":true},"pool":25,"distance":200,"finalAtWall":true,"estimatedLaps":[1,2,3,4,5,6,7,8],"start":0,"end":193.28,"walls":{"1":23.24,"2":46.6,"3":71.36,"4":95.04,"5":120.08,"6":144.04,"7":169.08,"8":192.16},"scissorMode":"downkicks","actions":{"1":{"downkicks":[5,5,5],"dolphin":0},"2":{"downkicks":[5,5,5],"dolphin":0},"3":{"downkicks":[5,5,5],"dolphin":0},"4":{"downkicks":[5,5,5,2],"dolphin":0},"5":{"downkicks":[5,7,5,3],"dolphin":0},"6":{"downkicks":[5,5,5,5],"dolphin":0},"7":{"downkicks":[5,5,5,5],"dolphin":0},"8":{"downkicks":[5,5,5,5,3],"dolphin":0}}};
+  const en = render(data), zh = render(data,'zh');
+  assert.equal(numbers(en),numbers(zh));
+  assert.match(en, /<td>145\*<\/td><td>72\.5\*<\/td><td>0\*<\/td><td>72\.5\*<\/td><td>2\.855\*<\/td>/);
+  assert.match(en, /Touch to surfacing 1\.1 s/);
+  assert.match(en, /Turn technique unverified/);
+  if (process.env.TEST_PDF) for (const lang of ['en','zh']) {
+    const pdf=render(data,lang,'pdf').toString('latin1');
+    assert.ok(pdf.startsWith('%PDF-'));
+    assert.equal(pdf.match(/\/Type\s*\/Page\b/g).length,2);
+  }
+});

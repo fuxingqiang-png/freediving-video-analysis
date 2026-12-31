@@ -30,9 +30,9 @@ Identify 25 m or 50 m pools from visual evidence, with uncertainty and manual co
 
 ### Comparing bifin kick rhythms
 
-Use complete scissor cycles by default. When the user asks to retain half cycles or compare different kick and glide patterns, use `scissorMode: "downkicks"` for all dives in that comparison. Keep the same mode across laps. See [report input](references/input.md#bifin-scissor-counting) for the fields.
+For new video analyses with bifins (DYNB or DYN), use `scissorMode: "downkicks"` by default to preserve every completed alternating downkick, including a lone downkick before a glide. For historical inputs or an explicit request to use complete cycles, retain `scissorMode: "cycles"` (the renderer default for backward compatibility). Do not infer downkicks from old rounded counts. Use the same counting mode across laps and comparisons. See [report input](references/input.md#bifin-scissor-counting) for the fields.
 
-In downkick mode, follow the ankles relative to the hips. Count each completed downward stroke of either foot as the other rises. Keep the last completed stroke before a glide, turn or surfacing even when the opposite foot does not kick again. Exclude unfinished strokes, simply bringing the feet together, turn preparation and passive blade rebound. Record the single-foot counts and let the renderer convert them to equivalent cycles. Count dolphin cycles separately as usual.
+In downkick mode, follow the ankles relative to the hips. Count each completed downward stroke of either foot as the other rises. Keep the last completed stroke before a glide, turn or surfacing even when the opposite foot does not kick again. Exclude unfinished strokes, simply bringing the feet together, turn preparation and passive blade rebound. Record each lap’s nonnegative whole-number downkick total (or an array of whole-number counts for each burst). Sum before dividing by two; for example, 5 + 5 + 5 = 15 downkicks = 7.5 cycles. Do not round away a completed half cycle. Mark estimated counts and intervals explicitly. Let the renderer convert them to equivalent cycles. Count dolphin cycles separately as usual.
 
 ## Review difficult footage
 

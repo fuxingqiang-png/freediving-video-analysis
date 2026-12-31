@@ -39,11 +39,11 @@ For a missing wall with combined observed actions, omit the two corresponding en
 
 ## Bifin scissor counting
 
-Choose one top-level `scissorMode` for the entire report. The same fields apply to each lap in `actions` and to combined observations in `actionGroups[].counts`.
+Choose one top-level `scissorMode` for the entire report. Use `downkicks` for new bifin video analyses; existing inputs without a mode continue to use `cycles`. For comparisons use the same mode and avoid comparing older rounded counts directly with equivalent cycles. The same fields apply to each lap in `actions` and to combined observations in `actionGroups[].counts`.
 
 | Mode | Scissor input | How the report counts it |
 | --- | --- | --- |
 | `"cycles"` (default) | `scissor` | Use the supplied cycle count unchanged. |
 | `"downkicks"` | `downkicks` | Supply the total number of completed single-foot downkicks or a nonempty array of counts for successive bursts between glides. Each count must be a nonnegative integer. |
 
-In downkick mode the renderer sums the counts before dividing by two. The table shows both downkicks and equivalent cycles. Only the equivalent cycles and the separate `dolphin` count contribute to the action total. A half cycle alone does not imply an estimate. Mark uncertain observations with `estimatedLaps` as usual. Supply only the scissor input for the chosen mode.
+In downkick mode the renderer sums the counts before dividing by two. The table shows both downkicks and equivalent cycles. Only the equivalent cycles and the separate `dolphin` count contribute to the action total. A half cycle alone does not imply an estimate. Mark uncertain observations with `estimatedLaps` as usual. Supply only the scissor input for the chosen mode. For example, `{"downkicks":[5,5,5],"dolphin":0}` gives 15 downkicks and 7.5 equivalent cycles. With 25 m in 25 s, the FEI is 3.333. Four bursts of five and five bursts of four each give 20 downkicks, 10 cycles and FEI 2.500 over that same distance and time.

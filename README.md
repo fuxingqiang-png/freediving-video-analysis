@@ -18,6 +18,12 @@ Analyze a pool freedive with a video-capable AI assistant. The skill covers DYN,
 
 The assistant needs video or frame inspection capabilities. Image quality, camera coverage and the assistant's abilities affect accuracy. The bundled scripts calculate metrics from observations. They do not detect movements from video on their own. Keep recordings, athlete identities and working files private.
 
+## Bifin counting update / 双蹼计数更新 (2026-12-31)
+
+Thanks to [@hlxabcd](https://github.com/hlxabcd) for [issue #1](https://github.com/fuxingqiang-png/freediving-video-analysis/issues/1) and [PR #2](https://github.com/fuxingqiang-png/freediving-video-analysis/pull/2). New bifin video analyses count every completed alternating single-foot downkick as 0.5 scissor cycles, including the last kick before a glide. Use `scissorMode: "downkicks"` and `downkicks` per lap; old `scissor` inputs retain the existing cycle mode. Dolphin cycles remain separate. The reports distinguish the two modes. See [counting inputs](references/input.md#bifin-scissor-counting).
+
+新分析默认按完成的单脚交替下踢次数折算，每下计 0.5 组，包括滑行前最后一下。5 + 5 + 5 下 = 7.5 组。既有 `scissor` 输入保持兼容，豚踢及其他项目规则不变。感谢 @hlxabcd 提出的建议与贡献。
+
 ## Try the report generator
 
 Save this synthetic example as `analysis.json`. Timestamps use seconds on the original video clock. The last touch is two seconds before surfacing. Those seconds appear separately and count toward the full breath-hold time.
