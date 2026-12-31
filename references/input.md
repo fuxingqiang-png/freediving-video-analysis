@@ -31,8 +31,19 @@ Write free text such as gap descriptions in the target language. Alternatively s
 
 Start, end, and wall timestamps are absolute video seconds. For nonstandard pool lengths set `poolUserSpecified` true only when the user provides the length. Set `poolEstimated` when inferred. A 25/50 pool may also be user-provided.
 
-For DNF use `equipment: "none"` and `pull`, `frog`, `push` counts per lap. For monofin use `equipment: "monofin"` and `dolphin`. For bifins use `scissor` and `dolphin`. `classification.extraDolphin` means a dolphin kick outside the permitted turn exception. If classification is uncertain, leave it unset and use `startUncertain` or `turnUncertain` as appropriate. For unknown equipment provide `project` only when known; do not guess.
+For DNF use `equipment: "none"` and `pull`, `frog`, `push` counts per lap. For monofin use `equipment: "monofin"` and `dolphin`. For bifins include `dolphin` and the [selected scissor count](#bifin-scissor-counting). `classification.extraDolphin` means a dolphin kick outside the permitted turn exception. If classification is uncertain, leave it unset and use `startUncertain` or `turnUncertain` as appropriate. For unknown equipment provide `project` only when known. Do not guess.
 
 Each lap must include every relevant action type for its count to be considered known. Omit an unobserved lap. `glideOnly` identifies laps confirmed to have no complete actions. Do not use it for missing video.
 
 For a missing wall with combined observed actions, omit the two corresponding entries in `actions` and use `actionGroups: [{"from": 1, "to": 2, "counts": {"scissor": 21, "dolphin": 1}}]`. Counts are equally divided and marked as estimated, while the group totals are preserved. `estimatedLaps` marks other estimated counts. `gaps` records missing windows in the time basis stated by the analysis. The report treats the supplied timestamps as absolute video seconds in the log, and lap elapsed times as relative to start.
+
+## Bifin scissor counting
+
+Choose one top-level `scissorMode` for the entire report. The same fields apply to each lap in `actions` and to combined observations in `actionGroups[].counts`.
+
+| Mode | Scissor input | How the report counts it |
+| --- | --- | --- |
+| `"cycles"` (default) | `scissor` | Use the supplied cycle count unchanged. |
+| `"downkicks"` | `downkicks` | Supply the total number of completed single-foot downkicks or a nonempty array of counts for successive bursts between glides. Each count must be a nonnegative integer. |
+
+In downkick mode the renderer sums the counts before dividing by two. The table shows both downkicks and equivalent cycles. Only the equivalent cycles and the separate `dolphin` count contribute to the action total. A half cycle alone does not imply an estimate. Mark uncertain observations with `estimatedLaps` as usual. Supply only the scissor input for the chosen mode.
