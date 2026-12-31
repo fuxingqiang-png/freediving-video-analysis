@@ -53,14 +53,34 @@ else if (a.equipment === 'bifins') {
 }
 if (!['DNF', 'DYN', 'DYNB', unknown].includes(project)) throw new Error('Invalid project');
 const types = project === unknown ? [] : project === 'DNF' ? ['pull', 'frog', 'push'] : project === 'DYNB' || a.equipment === 'bifins' ? ['scissor', 'dolphin'] : ['dolphin'];
+const { scissorMode = 'cycles' } = a;
+const byDownkick = scissorMode === 'downkicks';
+if (!['cycles', 'downkicks'].includes(scissorMode) || (byDownkick && !types.includes('scissor')))
+  throw new Error('Invalid scissorMode. Use cycles or downkicks for bifins.');
 const labels = {
   pull: t('Arm pulls', '划手'), frog: t('Frog kicks', '蛙腿'), push: t('Push-offs', '蹬壁'),
-  scissor: t('Scissor cycles', '剪刀踢组'), dolphin: t('Dolphin cycles', '豚踢组')
+  scissor: byDownkick ? t('Equivalent cycles', '折算组数') : t('Scissor cycles', '剪刀踢组'),
+  dolphin: t('Dolphin cycles', '豚踢组')
 };
-const counts = structuredClone(a.actions || {});
+// Convert once, before splitting a combined observation across laps. A glide never resets the count.
+function cycleCounts(action) {
+  if (!action || typeof action !== 'object') return action;
+  if (Object.hasOwn(action, byDownkick ? 'scissor' : 'downkicks'))
+    throw new Error('Use downkicks in downkick mode and scissor in cycle mode.');
+  if (!byDownkick || !Object.hasOwn(action, 'downkicks')) return action;
+  const { downkicks, ...other } = action;
+  const bursts = Array.isArray(downkicks) ? downkicks : [downkicks];
+  if (!bursts.length || bursts.some(n => !Number.isSafeInteger(n) || n < 0))
+    throw new Error('Expected a downkick count or a nonempty list of whole downkick counts.');
+  const total = bursts.reduce((sum, n) => sum + n, 0);
+  if (!Number.isSafeInteger(total)) throw new Error('Invalid downkick total');
+  return { ...other, scissor: total / 2 };
+}
+const counts = Object.fromEntries(Object.entries(a.actions || {}).map(([lap, action]) => [lap, cycleCounts(action)]));
 const estimated = new Set((a.estimatedLaps || []).map(Number));
 if ([...estimated].some(n => !Number.isInteger(n) || n < 1 || n > count)) throw new Error('Invalid estimated lap');
-for (const group of a.actionGroups || []) {
+const actionGroups = (a.actionGroups || []).map(group => ({ ...group, counts: cycleCounts(group.counts) }));
+for (const group of actionGroups) {
   if (!Number.isInteger(group.from) || !Number.isInteger(group.to) || group.from < 1 || group.to > count || group.from >= group.to || !group.counts || types.some(type => !Number.isFinite(group.counts[type]) || group.counts[type] < 0)) throw new Error('Invalid combined action counts');
   for (let lap = group.from; lap <= group.to; lap++) {
     if (counts[lap]) throw new Error('Overlapping action counts');
@@ -114,7 +134,7 @@ for (const g of a.gaps || []) {
 }
 for (const r of rows.filter(r => r.estimatedTime))
   notes.push(t(`Lap ${r.index} uses the combined speed for ${r.groupInfo}.`, `第 ${r.index} 圈按合并区段 ${r.groupInfo} 估算速度。`));
-for (const g of a.actionGroups || []) {
+for (const g of actionGroups) {
   const pairs = types.map(k => `${labels[k]} ${num(g.counts[k])}`).join(', ');
   notes.push(t(`Laps ${g.from}–${g.to} share the combined counts equally (${pairs}).`, `第 ${g.from}–${g.to} 圈合计动作平均分配（${pairs}）。`));
 }
@@ -125,13 +145,19 @@ const name = String(a.athlete || unknown);
 const dateTime = `${a.date || unknown}   ${a.time || unknown}`;
 const marked = (v, flag) => flag && v !== '—' ? `${v}*` : v;
 const signed = !!a.distanceEstimated;
-const headings = [t('Lap','圈'),t('Distance (m)','距离（米）'),t('Time (s)','时间（秒）'),t('Split (s)','用时（秒）'),t('Speed (m/s)','速度（米/秒）'),...types.map(k=>labels[k]),actions,metric];
+const headings = [t('Lap','圈'),t('Distance (m)','距离（米）'),t('Time (s)','时间（秒）'),t('Split (s)','用时（秒）'),t('Speed (m/s)','速度（米/秒）'),
+  ...(byDownkick ? [t('Downkicks','小踢次数')] : []),...types.map(k=>labels[k]),actions,metric];
+function actionCells(values, flag) {
+  // Show the underlying kicks without adding them to the weighted action count.
+  if (byDownkick) values = [values[0] == null ? null : values[0] * 2, ...values];
+  return values.map(n => marked(num(n), flag));
+}
 const tableRows = rows.map(r=>{
   const last = signed && r.index===count;
   return [String(r.index),marked(num(r.distance),last),sec(r.elapsed),sec(r.duration),marked(fmt(r.speed),r.estimatedTime || last),
-    ...types.map(k=>marked(num(r.actions?.[k]),r.estimated)),marked(num(r.actual),r.estimated),marked(fmt(r.efficiency),r.estimated || last)];
+    ...actionCells(types.map(k=>r.actions?.[k]),r.estimated),marked(num(r.actual),r.estimated),marked(fmt(r.efficiency),r.estimated || last)];
 });
-const totalRow = [whole,marked(num(distance),signed),sec(total),sec(total),marked(fmt(distance/total),signed),...totals.map(n=>marked(num(n),estimated.size)),marked(num(actual),estimated.size),marked(fmt(efficiency),estimated.size || signed)];
+const totalRow = [whole,marked(num(distance),signed),sec(total),sec(total),marked(fmt(distance/total),signed),...actionCells(totals,estimated.size),marked(num(actual),estimated.size),marked(fmt(efficiency),estimated.size || signed)];
 const events = [[t('Head under','头部入水'),clock(start)],...rows.slice(0,full).map(r=>[`${num(r.distance)} ${m}`,clock(walls[r.index])]),[t('Mouth out','嘴部出水'),clock(end)]];
 const rules = [
   [t('Timing and splits','计时与分圈'),t('Start at zero when the entire head is submerged. The first contact by any body part with the opposite wall ends the lap and starts the next. Stop when the mouth clears the water.', '头部完全没入水中时从 0 秒起计。身体任何部位首次触及对端池壁时本圈结束，下一圈开始。嘴部首次出水时停止计时。'),
@@ -140,11 +166,15 @@ const rules = [
    t('Index = distance² / (seconds × weighted actions). Use metres. Calculate each lap and the full dive separately. This index cannot measure oxygen use.', '效率系数 = 距离² ÷（用时 × 加权动作数）。距离用米，用时用秒。逐圈和全程分别计算。该系数无法直接反映耗氧量。')],
   [t('DYN · Monofin','DYN · 单蹼'),t('Count one active upkick and downkick as one dolphin cycle. Follow the heels relative to the hips. Exclude gliding and passive blade flex.', '脚跟相对髋部主动上踢和下踢各一次计一组豚踢。滑行和蹼面被动摆动不计。'),
    t('Include the first complete kick after each turn in the next lap. Exclude the push-off itself.', '转身后第一组完整豚踢归入下一圈。蹬壁本身不计入豚踢组数。')],
-  [t('DYNB · Bifins','DYNB · 双蹼'),t('Each foot moves up and down once in opposition for one scissor cycle. Allow one dolphin cycle immediately after a turn push-off, before any glide.', '一只脚上下各踢一次，另一只脚同步反向动作，计一组剪刀踢。每次转身蹬壁后、滑行前允许一组豚踢。'),
+  [t('DYNB · Bifins','DYNB · 双蹼'),byDownkick
+    ? t('Each completed alternating downkick counts as half a cycle. Keep half cycles across glides. Allow one dolphin cycle immediately after a turn push-off, before any glide.', '双脚交替时，每完成一次单脚下踢计 0.5 组。滑行前的半组照计。每次转身蹬壁后、滑行前允许一组豚踢。')
+    : t('Each foot moves up and down once in opposition for one scissor cycle. Allow one dolphin cycle immediately after a turn push-off, before any glide.', '一只脚上下各踢一次，另一只脚同步反向动作，计一组剪刀踢。每次转身蹬壁后、滑行前允许一组豚踢。'),
    t('A dolphin kick at the start, after gliding or beyond that allowance means DYN. List both kick types. Use provisional DYNB if unclear.', '起点出发、滑行后或超出例外的豚踢归入 DYN。分列两种踢法。画面不清时暂归 DYNB 并标注。')],
   [t('DNF · No fins','DNF · 无蹼'),t('Count a pull when both arms sweep from the front past the sides to the rear. Count a frog kick when the legs recover, press out and close. Track each independently.', '双手从前方经身体两侧划至后方计一次划手，无需等手臂恢复前伸。收腿、外蹬并合拢计一次蛙腿。手腿分别计数。'),
    t('Each pull or kick counts as one. Each push-off counts as 1.5, including the start. Turn pushes belong to the next lap.', '划手、蛙腿各计 1 次，蹬壁计 1.5 次。起点蹬壁归入第一圈，转身蹬壁归入下一圈。')],
-  [t('Glides and boundaries','滑行与跨圈动作'),t('Assign an action completed across a touch to the following lap. Exclude an incomplete final cycle. Count a short kick if the full movement is visible.', '跨越触壁时刻才完成的动作归入下一圈。出水前未完成的动作不计。幅度虽小但完整的踢腿照常计数。'),
+  [t('Glides and boundaries','滑行与跨圈动作'),byDownkick
+    ? t('Assign kicks completed across a touch to the next lap. Exclude unfinished kicks, passive fin rebound and simply bringing the feet together.', '跨越触壁时刻才完成的踢腿归入下一圈。未完成的下踢、蹼片回弹和单纯并脚都不计。')
+    : t('Assign an action completed across a touch to the following lap. Exclude an incomplete final cycle. Count a short kick if the full movement is visible.', '跨越触壁时刻才完成的动作归入下一圈。出水前未完成的动作不计。幅度虽小但完整的踢腿照常计数。'),
    t('A glide-only lap records zero actions. Use one for that lap in both the lap and overall index calculations.', '整圈仅滑行时，实际动作数记为 0。计算本圈和全程效率系数时，这一圈按 1 计。')],
   [t('Missing footage','画面缺失与估算'),t('Mark the missing interval. Use adjacent cadence only when it supports an estimate. Leave uncertain times unknown.', '标出缺失时间。仅在前后节奏提供依据时估算动作，无法确定的时点保留未知。'),
    t('If an intermediate touch is hidden, use combined speed. When only a two-lap action total is visible, divide it equally and mark both estimates.', '漏拍中间触壁时用合并区段均速。若只能确定两圈动作合计，将总数平均分配至两圈，标注估算并保留原合计。')],

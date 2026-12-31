@@ -24,9 +24,15 @@ Identify 25 m or 50 m pools from visual evidence, with uncertainty and manual co
 - DYN with monofin: one complete upward and downward kick is one cycle. Bifins with an impermissible dolphin kick are classified as DYN, including dolphin-only swims. Record scissor and dolphin cycles separately when wearing bifins.
 - DYNB: bifins and alternating scissor kicks. One complete up/down cycle of one foot with the opposite alternating motion is one cycle. A single dolphin kick is permitted immediately following each turn push-off, with no intervening glide. No dolphin kick is permitted at the start. Count permitted dolphin kicks separately and include in the total. If start or turn footage is unclear, provisionally classify DYNB and mark uncertainty.
 - DNF: no fins. Count a pull when both hands move from the front to the sides and rear; return is unnecessary. Count one frog kick for recovery, outward kick and closing. Count each push-off as 1.5 actions. Initial push-off belongs to lap 1 even before timing begins; later push-offs belong to the following lap.
-- Exclude glides and incomplete final cycles. Assign actions crossing a touch to the following lap. If an entire lap is gliding, report actual zero and use one action for that lap's efficiency calculation and the total denominator.
+- Exclude glides and unfinished actions. For scissor kicks, use the counting unit selected below. Assign actions crossing a touch to the following lap. If an entire lap is gliding, report actual zero and use one action for that lap's efficiency calculation and the total denominator.
 - Record missing video intervals. Estimate missing counts using adjacent observations only when defensible and label estimates, including affected totals and coefficients. If an entire lap is missing, extrapolate from neighboring cadence when defensible. When a touch is missing but action totals over both lengths are visible, divide them equally, retain the actual group total, and mark per-lap counts estimated. Decimal estimates are valid.
 - Efficiency for each lap is lap distance squared divided by lap time and the applicable action count. Overall efficiency uses total distance, total breath-hold time and the sum of applicable lap counts. It is a performance index, not measured metabolic efficiency.
+
+### Comparing bifin kick rhythms
+
+Use complete scissor cycles by default. When the user asks to retain half cycles or compare different kick and glide patterns, use `scissorMode: "downkicks"` for all dives in that comparison. Keep the same mode across laps. See [report input](references/input.md#bifin-scissor-counting) for the fields.
+
+In downkick mode, follow the ankles relative to the hips. Count each completed downward stroke of either foot as the other rises. Keep the last completed stroke before a glide, turn or surfacing even when the opposite foot does not kick again. Exclude unfinished strokes, simply bringing the feet together, turn preparation and passive blade rebound. Record the single-foot counts and let the renderer convert them to equivalent cycles. Count dolphin cycles separately as usual.
 
 ## Review difficult footage
 

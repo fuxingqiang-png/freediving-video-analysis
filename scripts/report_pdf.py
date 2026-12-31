@@ -68,7 +68,7 @@ def rule(x, y, end, bottom, color=line, weight=0.6):
 
 def wrap(para, w, size):
     row = ""
-    for word in re.findall(r"[a-zA-Z0-9.’-]+|.", str(para)):
+    for word in re.findall(r"\([a-z/]+\)|[a-zA-Z0-9.’-]+|.", str(para)):
         if fonts.stringWidth(row + word, normal, size) > w and row:
             yield row.rstrip()
             row = ""
