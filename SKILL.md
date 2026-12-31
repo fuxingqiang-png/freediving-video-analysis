@@ -36,6 +36,8 @@ In downkick mode, follow the ankles relative to the hips. Count each completed d
 
 ## Review difficult footage
 
+- For bifin counting across odd-numbered kick bursts, consult [DYNB 200 m calibration](references/dynb200-odd-downkick-validation.md). Distinguish observed completed downkicks from an unfinished stroke and estimate only with supporting footage; the example counts are estimates, not a required rhythm.
+
 - Follow the heel and ankle relative to the hip through each monofin reversal. Treat blade flex and surface reflections during long glides as passive. Check each push-off for an immediate first cycle. Do not assume pairs of kicks.
 - For DNF, record separate pull and kick timelines. Find a clear mid-lap sequence and use each timeline's cadence to locate obscured movements for replay. Recheck the rhythm on each lap. One pull may have two kicks, one kick or none.
 - Check for an independent frog kick with arms still extended and a short kick before surfacing. Count a small but complete propulsive extension and closure. Exclude turn tucks, the push itself, passive leg drift and a single-arm reach for the wall. Estimate only where evidence supports it and label the affected interval.
